@@ -11,8 +11,7 @@ const EnvSchema = z.object({
     .optional()
     .transform((v) => (v && v.trim().length >= 12 ? v.trim() : 'dev-study-planner-secret-key-2026')),
   DB_PATH: z.string().min(1).default('./data/study.db'),
-  TURSO_DATABASE_URL: z.string().optional().default(''),
-  TURSO_AUTH_TOKEN: z.string().optional().default(''),
+  DATABASE_URL: z.string().optional().default(''),
   GEMINI_API_KEY: z.string().optional().default(''),
   GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   OPENAI_API_KEY: z.string().optional().default(''),

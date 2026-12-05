@@ -2,8 +2,7 @@ import { createApp } from './app.js';
 import { createDatabase } from './config/db.js';
 import { env } from './config/env.js';
 
-const dbUrl = env.TURSO_DATABASE_URL || env.DB_PATH;
-const db = createDatabase(dbUrl, env.TURSO_AUTH_TOKEN || undefined);
+const db = createDatabase(env.DATABASE_URL || ':memory:');
 const app = createApp(db, {
   jwtSecret: env.JWT_SECRET,
   geminiApiKey: env.GEMINI_API_KEY,

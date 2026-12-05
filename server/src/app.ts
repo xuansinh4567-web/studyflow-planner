@@ -41,8 +41,7 @@ export function createApp(db: SqliteDb, options: AppOptions) {
   app.get('/api/health', (_req, res) => {
     res.json({
       ok: true,
-      hasTursoUrl: Boolean(process.env.TURSO_DATABASE_URL),
-      hasTursoToken: Boolean(process.env.TURSO_AUTH_TOKEN),
+      hasDatabaseUrl: Boolean(process.env.DATABASE_URL),
       hasGoogleClientId: Boolean(options.googleClientId),
       hasGeminiKey: Boolean(options.geminiApiKey),
     });
@@ -129,9 +128,7 @@ export function createApp(db: SqliteDb, options: AppOptions) {
 }
 
 const defaultApp = process.env.VERCEL
-  ? createApp(
-      createDatabase(env.TURSO_DATABASE_URL || env.DB_PATH, env.TURSO_AUTH_TOKEN || undefined),
-      {
+  ? createApp(createDatabase(env.DATABASE_URL || ':memory:'), {
         jwtSecret: env.JWT_SECRET,
         geminiApiKey: env.GEMINI_API_KEY,
         geminiModel: env.GEMINI_MODEL,

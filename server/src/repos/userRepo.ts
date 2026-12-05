@@ -45,7 +45,7 @@ export class UserRepo {
 
   async linkOAuth(userId: number, provider: string, providerUserId: string): Promise<void> {
     await this.db.run(
-      'INSERT OR IGNORE INTO oauth_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)',
+      'INSERT INTO oauth_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?) ON CONFLICT (provider, provider_user_id) DO NOTHING',
       [userId, provider, providerUserId]
     );
   }
