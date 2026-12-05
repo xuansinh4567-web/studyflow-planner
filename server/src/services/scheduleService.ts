@@ -16,19 +16,25 @@ export class ScheduleService {
     private readonly courseRepo: CourseRepo
   ) {}
 
-  getWeekView(userId: number, rawWeekStart?: unknown) {
+  async getWeekView(userId: number, rawWeekStart?: unknown) {
     const weekStart =
       typeof rawWeekStart === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(rawWeekStart)
         ? rawWeekStart
         : todayLocalDate();
     const weekEnd = addDaysIso(weekStart, 6);
 
+    const [fixedSchedules, availabilitySlots, studySessions] = await Promise.all([
+      this.scheduleRepo.listFixed(userId),
+      this.scheduleRepo.listAvailability(userId),
+      this.scheduleRepo.listSessions(userId, weekStart, weekEnd),
+    ]);
+
     return {
       weekStart,
       weekEnd,
-      fixedSchedules: this.scheduleRepo.listFixed(userId),
-      availabilitySlots: this.scheduleRepo.listAvailability(userId),
-      studySessions: this.scheduleRepo.listSessions(userId, weekStart, weekEnd),
+      fixedSchedules,
+      availabilitySlots,
+      studySessions,
     };
   }
 
@@ -133,8 +139,8 @@ export class ScheduleService {
     return session;
   }
 
-  deleteSession(userId: number, id: number) {
-    const deleted = this.scheduleRepo.deleteSession(userId, id);
+  async deleteSession(userId: number, id: number) {
+    const deleted = await this.scheduleRepo.deleteSession(userId, id);
     if (!deleted) throw Errors.notFound('Không tìm thấy phiên học');
   }
 }

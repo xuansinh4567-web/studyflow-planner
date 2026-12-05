@@ -17,12 +17,12 @@ export class StudyService {
     return this.courseRepo.create(userId, data);
   }
 
-  updateCourse(
+  async updateCourse(
     userId: number,
     id: number,
     data: Partial<{ name: string; code: string; color: string }>
   ) {
-    const course = this.courseRepo.update(userId, id, data);
+    const course = await this.courseRepo.update(userId, id, data);
     if (!course) throw Errors.notFound('Không tìm thấy môn học');
     return course;
   }

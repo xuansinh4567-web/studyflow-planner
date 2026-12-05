@@ -42116,15 +42116,20 @@ var ScheduleService = class {
   db;
   scheduleRepo;
   courseRepo;
-  getWeekView(userId, rawWeekStart) {
+  async getWeekView(userId, rawWeekStart) {
     const weekStart = typeof rawWeekStart === "string" && /^\d{4}-\d{2}-\d{2}$/.test(rawWeekStart) ? rawWeekStart : todayLocalDate();
     const weekEnd = addDaysIso(weekStart, 6);
+    const [fixedSchedules, availabilitySlots, studySessions] = await Promise.all([
+      this.scheduleRepo.listFixed(userId),
+      this.scheduleRepo.listAvailability(userId),
+      this.scheduleRepo.listSessions(userId, weekStart, weekEnd)
+    ]);
     return {
       weekStart,
       weekEnd,
-      fixedSchedules: this.scheduleRepo.listFixed(userId),
-      availabilitySlots: this.scheduleRepo.listAvailability(userId),
-      studySessions: this.scheduleRepo.listSessions(userId, weekStart, weekEnd)
+      fixedSchedules,
+      availabilitySlots,
+      studySessions
     };
   }
   async createFixed(userId, data) {
@@ -42200,8 +42205,8 @@ var ScheduleService = class {
     if (!session) throw Errors.notFound("Kh\xF4ng t\xECm th\u1EA5y phi\xEAn h\u1ECDc");
     return session;
   }
-  deleteSession(userId, id) {
-    const deleted = this.scheduleRepo.deleteSession(userId, id);
+  async deleteSession(userId, id) {
+    const deleted = await this.scheduleRepo.deleteSession(userId, id);
     if (!deleted) throw Errors.notFound("Kh\xF4ng t\xECm th\u1EA5y phi\xEAn h\u1ECDc");
   }
 };
@@ -42220,8 +42225,8 @@ var StudyService = class {
   createCourse(userId, data) {
     return this.courseRepo.create(userId, data);
   }
-  updateCourse(userId, id, data) {
-    const course = this.courseRepo.update(userId, id, data);
+  async updateCourse(userId, id, data) {
+    const course = await this.courseRepo.update(userId, id, data);
     if (!course) throw Errors.notFound("Kh\xF4ng t\xECm th\u1EA5y m\xF4n h\u1ECDc");
     return course;
   }
