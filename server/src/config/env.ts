@@ -6,7 +6,10 @@ dotenv.config();
 
 const EnvSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3001),
-  JWT_SECRET: z.string().min(12).default('dev-study-planner-secret-key-2026'),
+  JWT_SECRET: z
+    .string()
+    .optional()
+    .transform((v) => (v && v.trim().length >= 12 ? v.trim() : 'dev-study-planner-secret-key-2026')),
   DB_PATH: z.string().min(1).default('./data/study.db'),
   TURSO_DATABASE_URL: z.string().optional().default(''),
   TURSO_AUTH_TOKEN: z.string().optional().default(''),
