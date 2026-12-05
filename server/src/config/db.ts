@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { createClient, type Client, type InArgs, type Transaction } from '@libsql/client';
+import type { Client, InArgs, Transaction } from '@libsql/client';
+import { createClient as createWebClient } from '@libsql/client/web';
 
 export interface DbRunResult {
   lastInsertRowid: number;
@@ -164,32 +165,59 @@ const SCHEMA_SQL = `
 
 export function createDatabase(dbPathOrUrl: string, authToken?: string): SqliteDb {
   let url = dbPathOrUrl;
-  if (
-    dbPathOrUrl !== ':memory:' &&
-    !dbPathOrUrl.startsWith('libsql://') &&
-    !dbPathOrUrl.startsWith('https://') &&
-    !dbPathOrUrl.startsWith('http://') &&
-    !dbPathOrUrl.startsWith('file:')
-  ) {
+  const isRemote =
+    dbPathOrUrl.startsWith('libsql://') ||
+    dbPathOrUrl.startsWith('https://') ||
+    dbPathOrUrl.startsWith('http://');
+
+  if (!isRemote && dbPathOrUrl !== ':memory:' && !dbPathOrUrl.startsWith('file:')) {
     const targetPath = process.env.VERCEL ? path.join('/tmp', path.basename(dbPathOrUrl)) : dbPathOrUrl;
     const resolved = path.resolve(targetPath);
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
     url = `file:${resolved}`;
   }
 
-  const client = createClient(authToken ? { url, authToken } : { url });
-  const base = wrapExecutor(client);
+  let clientPromise: Promise<Client> | null = null;
+  const getClient = async (): Promise<Client> => {
+    if (!clientPromise) {
+      if (isRemote) {
+        clientPromise = Promise.resolve(
+          createWebClient(authToken ? { url, authToken } : { url }) as unknown as Client
+        );
+      } else {
+        clientPromise = import('@libsql/client').then((mod) =>
+          mod.createClient(authToken ? { url, authToken } : { url })
+        );
+      }
+    }
+    return clientPromise;
+  };
+
   let schemaReady: Promise<void> | null = null;
 
   return {
-    ...base,
+    async queryAll<T>(sql: string, args?: InArgs): Promise<T[]> {
+      const client = await getClient();
+      return wrapExecutor(client).queryAll<T>(sql, args);
+    },
+    async queryOne<T>(sql: string, args?: InArgs): Promise<T | undefined> {
+      const client = await getClient();
+      return wrapExecutor(client).queryOne<T>(sql, args);
+    },
+    async run(sql: string, args?: InArgs): Promise<DbRunResult> {
+      const client = await getClient();
+      return wrapExecutor(client).run(sql, args);
+    },
     async ensureSchema(): Promise<void> {
       if (!schemaReady) {
-        schemaReady = client.executeMultiple(SCHEMA_SQL).then(() => undefined);
+        schemaReady = getClient()
+          .then((client) => client.executeMultiple(SCHEMA_SQL))
+          .then(() => undefined);
       }
       return schemaReady;
     },
     async transaction<T>(fn: (tx: DbExecutor) => Promise<T>): Promise<T> {
+      const client = await getClient();
       const tx = await client.transaction('write');
       try {
         const result = await fn(wrapExecutor(tx));
@@ -201,7 +229,9 @@ export function createDatabase(dbPathOrUrl: string, authToken?: string): SqliteD
       }
     },
     close() {
-      client.close();
+      if (clientPromise) {
+        void clientPromise.then((c) => c.close());
+      }
     },
   };
 }
