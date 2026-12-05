@@ -37,6 +37,22 @@ export function createApp(db: SqliteDb, options: AppOptions) {
   const app = express();
   app.use(cors());
   app.use(express.json());
+
+  app.get('/api/health', (_req, res) => {
+    res.json({
+      ok: true,
+      hasTursoUrl: Boolean(process.env.TURSO_DATABASE_URL),
+      hasTursoToken: Boolean(process.env.TURSO_AUTH_TOKEN),
+      hasGoogleClientId: Boolean(options.googleClientId),
+      hasGeminiKey: Boolean(options.geminiApiKey),
+    });
+  });
+
+  app.get('/api/auth/google/config', (_req, res) => {
+    const clientId = options.googleClientId ?? '';
+    res.json({ enabled: Boolean(clientId), clientId: clientId || null });
+  });
+
   app.use(async (_req, _res, next) => {
     try {
       await db.ensureSchema();
