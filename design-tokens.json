@@ -1,0 +1,54 @@
+{
+  "name": "studyflow",
+  "mode": "light",
+  "metaphor": "warm academic planner desk with notebook index tabs and ruled weekly schedule",
+  "references": ["cal", "netlify", "huggingface"],
+  "colors": {
+    "primary": "#18534f",
+    "on-primary": "#ffffff",
+    "canvas": "#f7f4ec",
+    "surface": "#fffdf9",
+    "surface-muted": "#efe9dc",
+    "ink": "#1c211e",
+    "ink-muted": "#525a54",
+    "border": "#ddd5c6",
+    "accent": "#b8431e",
+    "accent-soft": "#fbeee8",
+    "ai-surface": "#ebf3f2",
+    "success": "#1f6f4a",
+    "success-soft": "#eaf5ef",
+    "warning": "#9a5800",
+    "warning-soft": "#fdf4e3",
+    "danger": "#b42318",
+    "danger-soft": "#fdecea"
+  },
+  "contrast-pairs": [
+    ["ink", "surface-muted", 4.5],
+    ["ink", "accent-soft", 4.5],
+    ["accent", "accent-soft", 4.5],
+    ["ink", "ai-surface", 4.5],
+    ["primary", "ai-surface", 4.5],
+    ["success", "success-soft", 4.5],
+    ["warning", "warning-soft", 4.5],
+    ["danger", "danger-soft", 4.5]
+  ],
+  "typography": {
+    "display": { "family": "\"Lora\", Georgia, serif", "weight": 600 },
+    "body": { "family": "\"Be Vietnam Pro\", system-ui, sans-serif" },
+    "mono": { "family": "\"JetBrains Mono\", ui-monospace, monospace" },
+    "scale": [12, 14, 16, 18, 22, 28, 36]
+  },
+  "radius": { "sm": "6px", "md": "10px", "lg": "16px", "pill": "999px" },
+  "spacing": { "unit": 4, "scale": [4, 8, 12, 16, 24, 32, 48] },
+  "shadow": {
+    "card": "0 1px 0 rgba(28, 33, 30, 0.05), 0 8px 20px -12px rgba(28, 33, 30, 0.14)",
+    "modal": "0 20px 44px -16px rgba(28, 33, 30, 0.24)"
+  },
+  "motion": {
+    "duration-fast": "140ms",
+    "duration-base": "210ms",
+    "duration-slow": "320ms",
+    "ease-standard": "cubic-bezier(0.2, 0, 0, 1)",
+    "ease-exit": "cubic-bezier(0.4, 0, 1, 1)"
+  }
+}

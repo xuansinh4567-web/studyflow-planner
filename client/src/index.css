@@ -1,0 +1,240 @@
+@import "tailwindcss";
+@import "./tokens.css";
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-body);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    scrollbar-gutter: stable;
+  }
+
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+  font-weight: var(--font-display-weight);
+  letter-spacing: -0.02em;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.sf-desk-canvas {
+  background-color: var(--color-canvas);
+  background-image: radial-gradient(color-mix(in srgb, var(--color-border) 55%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.sf-sheet {
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.sf-btn {
+  transition:
+    transform var(--motion-duration-fast) var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.sf-btn:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+/* Sliding Tab Indicator + Stacked Panel Crossfade (0 layout shift) */
+.sf-tablist {
+  position: relative;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  background-color: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+}
+
+.sf-tab-indicator {
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  height: 2px;
+  width: 1px;
+  border: 0;
+  background-color: var(--color-primary);
+  transform-origin: left center;
+  transition: transform var(--motion-duration-base) var(--motion-ease-standard);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.sf-tab-btn {
+  position: relative;
+  z-index: 1;
+  transition:
+    color var(--motion-duration-fast) var(--motion-ease-standard),
+    background-color var(--motion-duration-fast) var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.sf-panels {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sf-panel {
+  grid-area: 1 / 1;
+  min-width: 0;
+  animation: sf-panel-in var(--motion-duration-base) var(--motion-ease-standard) backwards;
+}
+
+@keyframes sf-panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 1) * 12px));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sf-modal-backdrop {
+  animation: sf-fade-in var(--motion-duration-fast) var(--motion-ease-standard) backwards;
+}
+
+.sf-modal-card {
+  animation: sf-modal-in var(--motion-duration-base) var(--motion-ease-standard) backwards;
+}
+
+@keyframes sf-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes sf-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sf-stagger-item {
+  animation: sf-item-in var(--motion-duration-base) var(--motion-ease-standard) backwards;
+  animation-delay: calc(var(--stagger-i, 0) * 35ms);
+}
+
+@keyframes sf-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.sf-progress-fill {
+  transform-origin: left center;
+  transition: transform var(--motion-duration-slow) var(--motion-ease-standard);
+}
+
+/* Warm Academic Planner Desk — Dark Mode Tokens */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #141715;
+  --color-surface: #1C201D;
+  --color-surface-muted: #242926;
+  --color-ink: #F2EFE9;
+  --color-ink-muted: #A3ACA5;
+  --color-border: #2F3631;
+  --color-primary: #2BA888;
+  --color-primary-hover: #35BE9B;
+  --color-on-primary: #0D1714;
+  --color-accent: #F08A61;
+  --color-accent-soft: #2D211B;
+  --color-ai-surface: #182924;
+  --color-success: #34B586;
+  --color-success-soft: #172B23;
+  --color-warning: #E5A54B;
+  --color-warning-soft: #2C2417;
+  --color-danger: #E87474;
+  --color-danger-soft: #2E1A1A;
+}
+
+/* Theme toggle icon rotation & scale */
+.sf-theme-icon {
+  position: absolute;
+  transition:
+    transform var(--motion-duration-base) var(--motion-ease-standard),
+    opacity var(--motion-duration-fast) var(--motion-ease-standard);
+}
+
+.sf-theme-icon-active {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
+
+.sf-theme-icon-hidden {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+  pointer-events: none;
+}
+
+/* Radial View Transition for Light <-> Dark switch */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(root) {
+  animation: sf-theme-reveal var(--motion-duration-slow) var(--motion-ease-standard) both;
+}
+
+@keyframes sf-theme-reveal {
+  from {
+    clip-path: circle(0px at var(--theme-x, 50%) var(--theme-y, 28px));
+  }
+  to {
+    clip-path: circle(var(--theme-r, 150vmax) at var(--theme-x, 50%) var(--theme-y, 28px));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-tab-indicator,
+  .sf-btn,
+  .sf-tab-btn,
+  .sf-progress-fill,
+  .sf-theme-icon {
+    transition: none;
+  }
+  .sf-panel,
+  .sf-modal-backdrop,
+  .sf-modal-card,
+  .sf-stagger-item {
+    animation: sf-fade-in var(--motion-duration-fast) linear backwards;
+  }
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}

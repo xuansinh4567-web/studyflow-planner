@@ -1,0 +1,170 @@
+{
+  "version": "1.2.0",
+  "topic_excerpt": "# SPEC-01: Quản lý bài tập và lịch học cá nhân - Phân loại: Học tập · Mức độ: Cơ bản - Công nghệ gợi ý: React, Node.js, SQLite ## Bài toán & Mục tiêu Biến lịch học và những deadline rời rạc thành một ",
+  "project_type": "runtime_ai_app",
+  "preset": "P3",
+  "ai_surface": "runtime_llm",
+  "risk": "medium",
+  "domains": [
+    "booking"
+  ],
+  "signals": [
+    "vai trò của ai",
+    "ai đề xuất",
+    "lỗi"
+  ],
+  "steps": [
+    {
+      "order": 1,
+      "skill": "clarify",
+      "why": "One question round (<= 4) + docs/decisions.md (CONFIRMED/ASSUMED)"
+    },
+    {
+      "order": 2,
+      "skill": "requirements-agent",
+      "why": "Scope, BR, FR=REQ, NFR, RTM, TC",
+      "mode": "lite",
+      "depth": "summary"
+    },
+    {
+      "order": 3,
+      "skill": "se-requirements-docs",
+      "why": "Wiegers rules + SRS validator",
+      "mode": "validator"
+    },
+    {
+      "order": 4,
+      "skill": "user-stories",
+      "why": "US-XXX + Given/When/Then (Cho/Khi/Thì) + REQ links"
+    },
+    {
+      "order": 5,
+      "skill": "drawio-diagrams",
+      "why": "Swimlane / use case / ERD for stakeholders",
+      "mode": "on-request-or-docs"
+    },
+    {
+      "order": 6,
+      "skill": "harness-core",
+      "why": "Choose T0/T1/T2 split; keep LLM out of business state",
+      "mode": "architect",
+      "depth": "module"
+    },
+    {
+      "order": 7,
+      "skill": "harness-core",
+      "why": "FR=REQ-IDs (EARS), tests tagged @spec",
+      "mode": "spec-sdd",
+      "depth": "summary"
+    },
+    {
+      "order": 8,
+      "skill": "business-rules-checklist",
+      "why": "Dates, duplicates, state transitions, deletes, money, stale references — with test evidence"
+    },
+    {
+      "order": 9,
+      "skill": "test-driven-development",
+      "why": "Tests per REQ-ID",
+      "external": true
+    },
+    {
+      "order": 10,
+      "skill": "harness-runtime-ai",
+      "why": "Wire schema + validate + bounded repair before persisting LLM output",
+      "mode": "output-gate",
+      "depth": "module"
+    },
+    {
+      "order": 11,
+      "skill": "harness-runtime-ai",
+      "why": "Human approval before AI output becomes business state",
+      "mode": "hitl",
+      "depth": "module"
+    },
+    {
+      "order": 12,
+      "skill": "harness-ops",
+      "why": "Trace every LLM call (run_id, model, attempts, decision)",
+      "mode": "trace-replay",
+      "depth": "summary"
+    },
+    {
+      "order": 13,
+      "skill": "harness-ops",
+      "why": "Golden tasks + deterministic graders, pass@k / pass^k",
+      "mode": "ai-eval",
+      "depth": "summary"
+    },
+    {
+      "order": 14,
+      "skill": "harness-ops",
+      "why": "Feed gate/validator failures back into prompt, tests and skills",
+      "mode": "error-kb",
+      "depth": "summary"
+    },
+    {
+      "order": 15,
+      "skill": "verify-delivery",
+      "why": "Validators + real browser (desktop/375px) + real provider → docs/delivery-report.md",
+      "mode": "full"
+    }
+  ],
+  "external_skills": [
+    {
+      "name": "test-driven-development",
+      "available": true,
+      "path": "C:/Users/xuan sinh/.gemini/config/plugins/agent-skills/skills/test-driven-development",
+      "fallback": "Write the failing test for the REQ-ID first, then code, then run the suite."
+    }
+  ],
+  "validators": [
+    "node \"C:/Users/xuan sinh/.gemini/config/skills/clarify/scripts/validate-decisions.mjs\" docs/decisions.md --require-closed",
+    "node \"C:/Users/xuan sinh/.gemini/config/skills/se-requirements-docs/scripts/validate-srs-doc.mjs\" docs/SRS.md --require-rtm --strict",
+    "node \"C:/Users/xuan sinh/.gemini/config/skills/user-stories/scripts/validate-user-stories.mjs\" docs/user-stories.md --strict --require-req --require-ready",
+    "node \"C:/Users/xuan sinh/.gemini/config/skills/drawio-diagrams/scripts/validate-drawio.mjs\" docs/diagrams/studyflow.drawio --strict-warnings --audit-crossings",
+    "node \"C:/Users/xuan sinh/.gemini/config/skills/business-rules-checklist/scripts/validate-checklist.mjs\" docs/business-rules-checklist.md",
+    "cd server && npm test",
+    "cd server && npm run typecheck && npm run lint && cd ../client && npm run build",
+    "cd server && npm run eval",
+    "node \"C:/Users/xuan sinh/.gemini/config/skills/verify-delivery/scripts/validate-delivery-report.mjs\" docs/delivery-report.md --ai"
+  ],
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "Dùng LLM provider nào? Có cần chế độ Mock chạy offline không?",
+      "default": "Provider đã có key + Mock offline cho test/demo"
+    },
+    {
+      "id": "Q2",
+      "question": "Lưu trữ và đăng nhập: cần tài khoản/vai trò không?",
+      "default": "SQLite, không đăng nhập (MVP)"
+    },
+    {
+      "id": "Q3",
+      "question": "Kết quả cần người duyệt đến mức nào trước khi có hiệu lực?",
+      "default": "Duyệt từng mục; chặn khi còn câu hỏi/giả định mở"
+    },
+    {
+      "id": "Q4",
+      "question": "Ngôn ngữ giao diện và nội dung?",
+      "default": "Tiếng Việt"
+    }
+  ],
+  "gates": {
+    "consent": "once",
+    "clarify_max_questions": 4,
+    "policy": "C:/Users/xuan sinh/.gemini/config/skills/project-router/references/consent-policy.md"
+  },
+  "verify_runtime": true,
+  "harness_score": "skip: only for P2 dev-harness",
+  "done_checklist": [
+    "All validators above exit 0",
+    "Main flow + error flow walked in a real browser; screenshots at desktop and 375px; 0 console errors",
+    "Empty / loading / error states visible in UI",
+    "At least 1 call with the REAL provider succeeded (model name valid, key works) — mocks do not count",
+    "LLM output never persisted without passing the output gate",
+    "docs/decisions.md lists every [ASSUMED] decision; final report repeats them",
+    "Skill gaps found during the project noted in skill-inbox/"
+  ]
+}
