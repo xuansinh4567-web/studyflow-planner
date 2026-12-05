@@ -13,6 +13,10 @@ const app = createApp(db, {
   googleClientId: env.GOOGLE_CLIENT_ID,
 });
 
-app.listen(env.PORT, () => {
-  console.log(`[StudyPlanner API] listening on http://localhost:${env.PORT}`);
-});
+if (!process.env.VERCEL) {
+  app.listen(env.PORT, () => {
+    console.log(`[StudyPlanner API] listening on http://localhost:${env.PORT}`);
+  });
+}
+
+export default app;

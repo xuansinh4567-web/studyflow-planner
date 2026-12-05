@@ -171,7 +171,8 @@ export function createDatabase(dbPathOrUrl: string, authToken?: string): SqliteD
     !dbPathOrUrl.startsWith('http://') &&
     !dbPathOrUrl.startsWith('file:')
   ) {
-    const resolved = path.resolve(dbPathOrUrl);
+    const targetPath = process.env.VERCEL ? path.join('/tmp', path.basename(dbPathOrUrl)) : dbPathOrUrl;
+    const resolved = path.resolve(targetPath);
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
     url = `file:${resolved}`;
   }
