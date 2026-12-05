@@ -1,6 +1,7 @@
 import cors from 'cors';
 import express from 'express';
-import type { SqliteDb } from './config/db.js';
+import { createDatabase, type SqliteDb } from './config/db.js';
+import { env } from './config/env.js';
 import { DemoSeedBodySchema } from './contracts/schemas.js';
 import { AssignmentRepo } from './repos/assignmentRepo.js';
 import { CourseRepo } from './repos/courseRepo.js';
@@ -110,3 +111,19 @@ export function createApp(db: SqliteDb, options: AppOptions) {
   app.use(errorHandler);
   return app;
 }
+
+const defaultApp = process.env.VERCEL
+  ? createApp(
+      createDatabase(env.TURSO_DATABASE_URL || env.DB_PATH, env.TURSO_AUTH_TOKEN || undefined),
+      {
+        jwtSecret: env.JWT_SECRET,
+        geminiApiKey: env.GEMINI_API_KEY,
+        geminiModel: env.GEMINI_MODEL,
+        openaiApiKey: env.OPENAI_API_KEY,
+        openaiModel: env.OPENAI_MODEL,
+        googleClientId: env.GOOGLE_CLIENT_ID,
+      }
+    )
+  : undefined;
+
+export default defaultApp;
