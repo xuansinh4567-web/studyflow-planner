@@ -43,16 +43,16 @@ export function createAiRouter(aiService: AiService, hitlService: HitlService) {
     }
   });
 
-  router.get('/proposals/pending', (req: AuthenticatedRequest, res) => {
-    const proposals = hitlService.listPending(req.user!.id);
+  router.get('/proposals/pending', async (req: AuthenticatedRequest, res) => {
+    const proposals = await hitlService.listPending(req.user!.id);
     res.json({ proposals });
   });
 
-  router.post('/proposals/:id/approve', (req: AuthenticatedRequest, res, next) => {
+  router.post('/proposals/:id/approve', async (req: AuthenticatedRequest, res, next) => {
     try {
       const id = parseIdParam(req.params.id);
       const body = parseBody(ApproveProposalSchema, req.body);
-      const result = hitlService.approve(
+      const result = await hitlService.approve(
         req.user!.id,
         id,
         body.payloadSha256,
@@ -64,18 +64,18 @@ export function createAiRouter(aiService: AiService, hitlService: HitlService) {
     }
   });
 
-  router.post('/proposals/:id/reject', (req: AuthenticatedRequest, res, next) => {
+  router.post('/proposals/:id/reject', async (req: AuthenticatedRequest, res, next) => {
     try {
       const id = parseIdParam(req.params.id);
-      const result = hitlService.reject(req.user!.id, id);
+      const result = await hitlService.reject(req.user!.id, id);
       res.json(result);
     } catch (err) {
       next(err);
     }
   });
 
-  router.get('/traces', (req: AuthenticatedRequest, res) => {
-    const traces = aiService.listTraces(req.user!.id);
+  router.get('/traces', async (req: AuthenticatedRequest, res) => {
+    const traces = await aiService.listTraces(req.user!.id);
     res.json({ traces });
   });
 

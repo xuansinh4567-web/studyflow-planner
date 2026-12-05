@@ -1,4 +1,4 @@
-import type { SqliteDb } from '../config/db.js';
+import type { DbExecutor } from '../config/db.js';
 
 export interface CourseRow {
   id: number;
@@ -10,50 +10,52 @@ export interface CourseRow {
 }
 
 export class CourseRepo {
-  constructor(private readonly db: SqliteDb) {}
+  constructor(private readonly db: DbExecutor) {}
 
-  listByUser(userId: number): CourseRow[] {
-    return this.db
-      .prepare('SELECT * FROM courses WHERE user_id = ? ORDER BY name ASC')
-      .all(userId) as unknown as CourseRow[];
+  async listByUser(userId: number): Promise<CourseRow[]> {
+    return this.db.queryAll<CourseRow>(
+      'SELECT * FROM courses WHERE user_id = ? ORDER BY name ASC',
+      [userId]
+    );
   }
 
-  findById(userId: number, id: number): CourseRow | undefined {
-    return this.db
-      .prepare('SELECT * FROM courses WHERE id = ? AND user_id = ?')
-      .get(id, userId) as CourseRow | undefined;
+  async findById(userId: number, id: number): Promise<CourseRow | undefined> {
+    return this.db.queryOne<CourseRow>(
+      'SELECT * FROM courses WHERE id = ? AND user_id = ?',
+      [id, userId]
+    );
   }
 
-  create(userId: number, data: { name: string; code: string; color: string }): CourseRow {
-    const res = this.db
-      .prepare('INSERT INTO courses (user_id, name, code, color) VALUES (?, ?, ?, ?)')
-      .run(userId, data.name, data.code, data.color);
-    return this.findById(userId, Number(res.lastInsertRowid))!;
+  async create(userId: number, data: { name: string; code: string; color: string }): Promise<CourseRow> {
+    const res = await this.db.run(
+      'INSERT INTO courses (user_id, name, code, color) VALUES (?, ?, ?, ?)',
+      [userId, data.name, data.code, data.color]
+    );
+    return (await this.findById(userId, res.lastInsertRowid))!;
   }
 
-  update(
+  async update(
     userId: number,
     id: number,
     data: Partial<{ name: string; code: string; color: string }>
-  ): CourseRow | undefined {
-    const existing = this.findById(userId, id);
+  ): Promise<CourseRow | undefined> {
+    const existing = await this.findById(userId, id);
     if (!existing) return undefined;
-    this.db
-      .prepare('UPDATE courses SET name = ?, code = ?, color = ? WHERE id = ? AND user_id = ?')
-      .run(
+    await this.db.run(
+      'UPDATE courses SET name = ?, code = ?, color = ? WHERE id = ? AND user_id = ?',
+      [
         data.name ?? existing.name,
         data.code ?? existing.code,
         data.color ?? existing.color,
         id,
-        userId
-      );
+        userId,
+      ]
+    );
     return this.findById(userId, id);
   }
 
-  delete(userId: number, id: number): boolean {
-    const res = this.db
-      .prepare('DELETE FROM courses WHERE id = ? AND user_id = ?')
-      .run(id, userId);
-    return Number(res.changes) > 0;
+  async delete(userId: number, id: number): Promise<boolean> {
+    const res = await this.db.run('DELETE FROM courses WHERE id = ? AND user_id = ?', [id, userId]);
+    return res.changes > 0;
   }
 }

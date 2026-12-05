@@ -68,6 +68,7 @@ describe('Output Gate, Prompt Fencing & AI Traces (@spec REQ-07, REQ-12)', () =>
 
   it('@spec REQ-07 rejects truncated finish_reason=length responses and falls back cleanly', async () => {
     const db = createDatabase(':memory:');
+    await db.ensureSchema();
     const userRepo = new UserRepo(db);
     const courseRepo = new CourseRepo(db);
     const assignmentRepo = new AssignmentRepo(db);
@@ -75,9 +76,9 @@ describe('Output Gate, Prompt Fencing & AI Traces (@spec REQ-07, REQ-12)', () =>
     const proposalRepo = new ProposalRepo(db);
     const traceRepo = new TraceRepo(db);
 
-    const userId = userRepo.create('t@edu.vn', 'hash', 'Tester');
-    const course = courseRepo.create(userId, { name: 'Toán', code: 'M1', color: '#3b82f6' });
-    const assignment = assignmentRepo.create(userId, {
+    const userId = await userRepo.create('t@edu.vn', 'hash', 'Tester');
+    const course = await courseRepo.create(userId, { name: 'Toán', code: 'M1', color: '#3b82f6' });
+    const assignment = await assignmentRepo.create(userId, {
       courseId: course.id,
       title: 'Giải hệ phương trình',
       description: '',

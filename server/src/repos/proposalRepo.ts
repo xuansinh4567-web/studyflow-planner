@@ -1,4 +1,4 @@
-import type { SqliteDb } from '../config/db.js';
+import type { DbExecutor } from '../config/db.js';
 
 export interface AiProposalRow {
   id: number;
@@ -15,9 +15,9 @@ export interface AiProposalRow {
 }
 
 export class ProposalRepo {
-  constructor(private readonly db: SqliteDb) {}
+  constructor(private readonly db: DbExecutor) {}
 
-  create(data: {
+  async create(data: {
     userId: number;
     kind: 'breakdown' | 'weekly_plan';
     targetId: number | null;
@@ -25,52 +25,50 @@ export class ProposalRepo {
     payloadJson: string;
     payloadSha256: string;
     expiresAt: string;
-  }): AiProposalRow {
-    const res = this.db
-      .prepare(
-        `INSERT INTO ai_proposals (user_id, kind, target_id, provider, payload_json, payload_sha256, expires_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+  }): Promise<AiProposalRow> {
+    const res = await this.db.run(
+      `INSERT INTO ai_proposals (user_id, kind, target_id, provider, payload_json, payload_sha256, expires_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [
         data.userId,
         data.kind,
         data.targetId,
         data.provider,
         data.payloadJson,
         data.payloadSha256,
-        data.expiresAt
-      );
-    return this.findById(data.userId, Number(res.lastInsertRowid))!;
+        data.expiresAt,
+      ]
+    );
+    return (await this.findById(data.userId, res.lastInsertRowid))!;
   }
 
-  findById(userId: number, id: number): AiProposalRow | undefined {
-    return this.db
-      .prepare('SELECT * FROM ai_proposals WHERE id = ? AND user_id = ?')
-      .get(id, userId) as AiProposalRow | undefined;
+  async findById(userId: number, id: number): Promise<AiProposalRow | undefined> {
+    return this.db.queryOne<AiProposalRow>(
+      'SELECT * FROM ai_proposals WHERE id = ? AND user_id = ?',
+      [id, userId]
+    );
   }
 
-  listPending(userId: number): AiProposalRow[] {
-    return this.db
-      .prepare(
-        `SELECT * FROM ai_proposals
-         WHERE user_id = ? AND status = 'pending_review'
-         ORDER BY created_at DESC, id DESC`
-      )
-      .all(userId) as unknown as AiProposalRow[];
+  async listPending(userId: number): Promise<AiProposalRow[]> {
+    return this.db.queryAll<AiProposalRow>(
+      `SELECT * FROM ai_proposals
+       WHERE user_id = ? AND status = 'pending_review'
+       ORDER BY created_at DESC, id DESC`,
+      [userId]
+    );
   }
 
-  markDecided(
+  async markDecided(
     userId: number,
     id: number,
     status: 'approved' | 'rejected'
-  ): boolean {
-    const res = this.db
-      .prepare(
-        `UPDATE ai_proposals
-         SET status = ?, decided_at = ?
-         WHERE id = ? AND user_id = ? AND status = 'pending_review'`
-      )
-      .run(status, new Date().toISOString(), id, userId);
-    return Number(res.changes) > 0;
+  ): Promise<boolean> {
+    const res = await this.db.run(
+      `UPDATE ai_proposals
+       SET status = ?, decided_at = ?
+       WHERE id = ? AND user_id = ? AND status = 'pending_review'`,
+      [status, new Date().toISOString(), id, userId]
+    );
+    return res.changes > 0;
   }
 }

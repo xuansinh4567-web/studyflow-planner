@@ -27,28 +27,32 @@ export class StudyService {
     return course;
   }
 
-  deleteCourse(userId: number, id: number) {
-    const deleted = this.courseRepo.delete(userId, id);
+  async deleteCourse(userId: number, id: number) {
+    const deleted = await this.courseRepo.delete(userId, id);
     if (!deleted) throw Errors.notFound('Không tìm thấy môn học');
   }
 
-  listRankedAssignments(userId: number) {
+  async listRankedAssignments(userId: number) {
     const todayStr = todayLocalDate();
-    const assignments = this.assignmentRepo.listByUser(userId);
-    const subtasks = this.assignmentRepo.listAllSubtasksByUser(userId);
-    const courses = this.courseRepo.listByUser(userId);
+    const [assignments, subtasks, courses] = await Promise.all([
+      this.assignmentRepo.listByUser(userId),
+      this.assignmentRepo.listAllSubtasksByUser(userId),
+      this.courseRepo.listByUser(userId),
+    ]);
     return rankAssignments(assignments, subtasks, courses, todayStr);
   }
 
-  getDashboardStats(userId: number) {
+  async getDashboardStats(userId: number) {
     const todayStr = todayLocalDate();
     const weekEndStr = addDaysIso(todayStr, 6);
-    const assignments = this.assignmentRepo.listByUser(userId);
-    const courses = this.courseRepo.listByUser(userId);
+    const [assignments, courses] = await Promise.all([
+      this.assignmentRepo.listByUser(userId),
+      this.courseRepo.listByUser(userId),
+    ]);
     return computeDashboardStats(assignments, courses, todayStr, weekEndStr);
   }
 
-  createAssignment(
+  async createAssignment(
     userId: number,
     data: {
       courseId: number;
@@ -60,12 +64,12 @@ export class StudyService {
       estimatedMinutes: number;
     }
   ) {
-    const course = this.courseRepo.findById(userId, data.courseId);
+    const course = await this.courseRepo.findById(userId, data.courseId);
     if (!course) throw Errors.notFound('Môn học không tồn tại');
     return this.assignmentRepo.create(userId, data);
   }
 
-  updateAssignment(
+  async updateAssignment(
     userId: number,
     id: number,
     data: Partial<{
@@ -80,27 +84,27 @@ export class StudyService {
     }>
   ) {
     if (data.courseId !== undefined) {
-      const course = this.courseRepo.findById(userId, data.courseId);
+      const course = await this.courseRepo.findById(userId, data.courseId);
       if (!course) throw Errors.notFound('Môn học không tồn tại');
     }
-    const assignment = this.assignmentRepo.update(userId, id, data);
+    const assignment = await this.assignmentRepo.update(userId, id, data);
     if (!assignment) throw Errors.notFound('Không tìm thấy bài tập');
     return assignment;
   }
 
-  deleteAssignment(userId: number, id: number) {
-    const deleted = this.assignmentRepo.delete(userId, id);
+  async deleteAssignment(userId: number, id: number) {
+    const deleted = await this.assignmentRepo.delete(userId, id);
     if (!deleted) throw Errors.notFound('Không tìm thấy bài tập');
   }
 
-  createSubtask(
+  async createSubtask(
     userId: number,
     assignmentId: number,
     data: { title: string; estimatedMinutes: number }
   ) {
-    const assignment = this.assignmentRepo.findById(userId, assignmentId);
+    const assignment = await this.assignmentRepo.findById(userId, assignmentId);
     if (!assignment) throw Errors.notFound('Không tìm thấy bài tập');
-    const existing = this.assignmentRepo.listSubtasks(userId, assignmentId);
+    const existing = await this.assignmentRepo.listSubtasks(userId, assignmentId);
     return this.assignmentRepo.createSubtask(
       userId,
       assignmentId,
@@ -110,18 +114,18 @@ export class StudyService {
     );
   }
 
-  updateSubtask(
+  async updateSubtask(
     userId: number,
     subtaskId: number,
     data: Partial<{ title: string; isDone: boolean; estimatedMinutes: number }>
   ) {
-    const subtask = this.assignmentRepo.updateSubtask(userId, subtaskId, data);
+    const subtask = await this.assignmentRepo.updateSubtask(userId, subtaskId, data);
     if (!subtask) throw Errors.notFound('Không tìm thấy bước nhỏ');
     return subtask;
   }
 
-  deleteSubtask(userId: number, subtaskId: number) {
-    const deleted = this.assignmentRepo.deleteSubtask(userId, subtaskId);
+  async deleteSubtask(userId: number, subtaskId: number) {
+    const deleted = await this.assignmentRepo.deleteSubtask(userId, subtaskId);
     if (!deleted) throw Errors.notFound('Không tìm thấy bước nhỏ');
   }
 }

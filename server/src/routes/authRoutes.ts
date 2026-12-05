@@ -12,7 +12,7 @@ export function createAuthRouter(authService: AuthService) {
   const router = Router();
   const requireAuth = createAuthMiddleware(authService);
 
-  router.get('/google/config', (_req, res) => {
+  router.get('/google/config', async (_req, res) => {
     const clientId = authService.getGoogleClientId();
     res.json({ enabled: Boolean(clientId), clientId: clientId || null });
   });

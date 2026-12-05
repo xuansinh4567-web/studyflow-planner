@@ -49,13 +49,13 @@ export class AuthService {
 
   async register(input: { email: string; password: string; fullName: string }) {
     const normalizedEmail = input.email.trim().toLowerCase();
-    const existing = this.userRepo.findByEmail(normalizedEmail);
+    const existing = await this.userRepo.findByEmail(normalizedEmail);
     if (existing) {
       throw Errors.conflict('Email đã được đăng ký');
     }
 
     const passwordHash = await bcrypt.hash(input.password, 10);
-    const userId = this.userRepo.create(normalizedEmail, passwordHash, input.fullName.trim());
+    const userId = await this.userRepo.create(normalizedEmail, passwordHash, input.fullName.trim());
     const user: AuthUser = { id: userId, email: normalizedEmail, fullName: input.fullName.trim() };
     const token = this.signToken(user);
     return { token, user };
@@ -63,7 +63,7 @@ export class AuthService {
 
   async login(input: { email: string; password: string }) {
     const normalizedEmail = input.email.trim().toLowerCase();
-    const row = this.userRepo.findByEmail(normalizedEmail);
+    const row = await this.userRepo.findByEmail(normalizedEmail);
     if (!row) {
       throw Errors.unauthorized('Email hoặc mật khẩu không đúng');
     }
@@ -97,7 +97,7 @@ export class AuthService {
       throw Errors.unauthorized('Email Google chưa được xác minh');
     }
 
-    const existingOAuth = this.userRepo.findByOAuth('google', profile.sub);
+    const existingOAuth = await this.userRepo.findByOAuth('google', profile.sub);
     if (existingOAuth) {
       const user: AuthUser = {
         id: existingOAuth.id,
@@ -108,7 +108,7 @@ export class AuthService {
     }
 
     const normalizedEmail = profile.email.trim().toLowerCase();
-    const existingByEmail = this.userRepo.findByEmail(normalizedEmail);
+    const existingByEmail = await this.userRepo.findByEmail(normalizedEmail);
     let userId: number;
     let fullName: string;
 
@@ -117,10 +117,10 @@ export class AuthService {
       fullName = existingByEmail.full_name;
     } else {
       fullName = profile.fullName;
-      userId = this.userRepo.create(normalizedEmail, '', fullName);
+      userId = await this.userRepo.create(normalizedEmail, '', fullName);
     }
 
-    this.userRepo.linkOAuth(userId, 'google', profile.sub);
+    await this.userRepo.linkOAuth(userId, 'google', profile.sub);
     const user: AuthUser = { id: userId, email: normalizedEmail, fullName };
     return { token: this.signToken(user), user };
   }

@@ -2,11 +2,11 @@ import type { SqliteDb } from '../config/db.js';
 import { Errors } from '../contracts/errors.js';
 import { addDaysIso, hasTimeOverlap, todayLocalDate } from '../domain/planner.js';
 import type { CourseRepo } from '../repos/courseRepo.js';
-import type {
-  AvailabilitySlotRow,
-  FixedScheduleRow,
+import {
   ScheduleRepo,
-  StudySessionRow,
+  type AvailabilitySlotRow,
+  type FixedScheduleRow,
+  type StudySessionRow,
 } from '../repos/scheduleRepo.js';
 
 export class ScheduleService {
@@ -32,7 +32,7 @@ export class ScheduleService {
     };
   }
 
-  createFixed(
+  async createFixed(
     userId: number,
     data: {
       courseId: number | null;
@@ -42,17 +42,17 @@ export class ScheduleService {
       endTime: string;
       location: string;
     }
-  ): FixedScheduleRow {
+  ): Promise<FixedScheduleRow> {
     if (data.courseId !== null) {
-      const course = this.courseRepo.findById(userId, data.courseId);
+      const course = await this.courseRepo.findById(userId, data.courseId);
       if (!course) throw Errors.notFound('Môn học không tồn tại');
     }
 
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      const existingFixed = this.scheduleRepo
-        .listFixed(userId)
-        .filter((f) => f.day_of_week === data.dayOfWeek);
+    return this.db.transaction(async (tx) => {
+      const txSchedule = new ScheduleRepo(tx);
+      const existingFixed = (await txSchedule.listFixed(userId)).filter(
+        (f) => f.day_of_week === data.dayOfWeek
+      );
 
       const conflictFixed = existingFixed.find((f) =>
         hasTimeOverlap(data.startTime, data.endTime, f.start_time, f.end_time)
@@ -63,9 +63,9 @@ export class ScheduleService {
         );
       }
 
-      const existingAvail = this.scheduleRepo
-        .listAvailability(userId)
-        .filter((a) => a.day_of_week === data.dayOfWeek);
+      const existingAvail = (await txSchedule.listAvailability(userId)).filter(
+        (a) => a.day_of_week === data.dayOfWeek
+      );
       const conflictAvail = existingAvail.find((a) =>
         hasTimeOverlap(data.startTime, data.endTime, a.start_time, a.end_time)
       );
@@ -75,29 +75,24 @@ export class ScheduleService {
         );
       }
 
-      const created = this.scheduleRepo.createFixed(userId, data);
-      this.db.exec('COMMIT');
-      return created;
-    } catch (err) {
-      this.db.exec('ROLLBACK');
-      throw err;
-    }
+      return txSchedule.createFixed(userId, data);
+    });
   }
 
-  deleteFixed(userId: number, id: number) {
-    const deleted = this.scheduleRepo.deleteFixed(userId, id);
+  async deleteFixed(userId: number, id: number) {
+    const deleted = await this.scheduleRepo.deleteFixed(userId, id);
     if (!deleted) throw Errors.notFound('Không tìm thấy lịch học cố định');
   }
 
-  createAvailability(
+  async createAvailability(
     userId: number,
     data: { dayOfWeek: number; startTime: string; endTime: string }
-  ): AvailabilitySlotRow {
-    this.db.exec('BEGIN IMMEDIATE');
-    try {
-      const existingFixed = this.scheduleRepo
-        .listFixed(userId)
-        .filter((f) => f.day_of_week === data.dayOfWeek);
+  ): Promise<AvailabilitySlotRow> {
+    return this.db.transaction(async (tx) => {
+      const txSchedule = new ScheduleRepo(tx);
+      const existingFixed = (await txSchedule.listFixed(userId)).filter(
+        (f) => f.day_of_week === data.dayOfWeek
+      );
       const conflictFixed = existingFixed.find((f) =>
         hasTimeOverlap(data.startTime, data.endTime, f.start_time, f.end_time)
       );
@@ -107,9 +102,9 @@ export class ScheduleService {
         );
       }
 
-      const existingAvail = this.scheduleRepo
-        .listAvailability(userId)
-        .filter((a) => a.day_of_week === data.dayOfWeek);
+      const existingAvail = (await txSchedule.listAvailability(userId)).filter(
+        (a) => a.day_of_week === data.dayOfWeek
+      );
       const conflictAvail = existingAvail.find((a) =>
         hasTimeOverlap(data.startTime, data.endTime, a.start_time, a.end_time)
       );
@@ -119,26 +114,21 @@ export class ScheduleService {
         );
       }
 
-      const created = this.scheduleRepo.createAvailability(userId, data);
-      this.db.exec('COMMIT');
-      return created;
-    } catch (err) {
-      this.db.exec('ROLLBACK');
-      throw err;
-    }
+      return txSchedule.createAvailability(userId, data);
+    });
   }
 
-  deleteAvailability(userId: number, id: number) {
-    const deleted = this.scheduleRepo.deleteAvailability(userId, id);
+  async deleteAvailability(userId: number, id: number) {
+    const deleted = await this.scheduleRepo.deleteAvailability(userId, id);
     if (!deleted) throw Errors.notFound('Không tìm thấy khung giờ rảnh');
   }
 
-  updateSessionStatus(
+  async updateSessionStatus(
     userId: number,
     id: number,
     status: 'planned' | 'completed' | 'skipped'
-  ): StudySessionRow {
-    const session = this.scheduleRepo.updateSessionStatus(userId, id, status);
+  ): Promise<StudySessionRow> {
+    const session = await this.scheduleRepo.updateSessionStatus(userId, id, status);
     if (!session) throw Errors.notFound('Không tìm thấy phiên học');
     return session;
   }

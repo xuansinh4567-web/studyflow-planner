@@ -36,6 +36,14 @@ export function createApp(db: SqliteDb, options: AppOptions) {
   const app = express();
   app.use(cors());
   app.use(express.json());
+  app.use(async (_req, _res, next) => {
+    try {
+      await db.ensureSchema();
+      next();
+    } catch (err) {
+      next(err);
+    }
+  });
 
   const userRepo = new UserRepo(db);
   const courseRepo = new CourseRepo(db);
@@ -89,10 +97,10 @@ export function createApp(db: SqliteDb, options: AppOptions) {
   app.use('/api/schedules', requireAuth, createScheduleRouter(scheduleService));
   app.use('/api/ai', requireAuth, createAiRouter(aiService, hitlService));
 
-  app.post('/api/demo/seed', requireAuth, (req: AuthenticatedRequest, res, next) => {
+  app.post('/api/demo/seed', requireAuth, async (req: AuthenticatedRequest, res, next) => {
     try {
       const body = parseBody(DemoSeedBodySchema, req.body ?? {});
-      const summary = demoSeedService.seedForUser(req.user!.id, body.replaceExisting);
+      const summary = await demoSeedService.seedForUser(req.user!.id, body.replaceExisting);
       res.status(201).json({ seeded: summary });
     } catch (err) {
       next(err);

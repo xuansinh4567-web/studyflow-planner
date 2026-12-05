@@ -1,4 +1,4 @@
-import type { SqliteDb } from '../config/db.js';
+import type { DbExecutor } from '../config/db.js';
 
 export interface AssignmentRow {
   id: number;
@@ -26,21 +26,23 @@ export interface SubtaskRow {
 }
 
 export class AssignmentRepo {
-  constructor(private readonly db: SqliteDb) {}
+  constructor(private readonly db: DbExecutor) {}
 
-  listByUser(userId: number): AssignmentRow[] {
-    return this.db
-      .prepare('SELECT * FROM assignments WHERE user_id = ? ORDER BY due_date ASC, id DESC')
-      .all(userId) as unknown as AssignmentRow[];
+  async listByUser(userId: number): Promise<AssignmentRow[]> {
+    return this.db.queryAll<AssignmentRow>(
+      'SELECT * FROM assignments WHERE user_id = ? ORDER BY due_date ASC, id DESC',
+      [userId]
+    );
   }
 
-  findById(userId: number, id: number): AssignmentRow | undefined {
-    return this.db
-      .prepare('SELECT * FROM assignments WHERE id = ? AND user_id = ?')
-      .get(id, userId) as AssignmentRow | undefined;
+  async findById(userId: number, id: number): Promise<AssignmentRow | undefined> {
+    return this.db.queryOne<AssignmentRow>(
+      'SELECT * FROM assignments WHERE id = ? AND user_id = ?',
+      [id, userId]
+    );
   }
 
-  create(
+  async create(
     userId: number,
     data: {
       courseId: number;
@@ -51,13 +53,11 @@ export class AssignmentRepo {
       priority: 'low' | 'medium' | 'high';
       estimatedMinutes: number;
     }
-  ): AssignmentRow {
-    const res = this.db
-      .prepare(
-        `INSERT INTO assignments (user_id, course_id, title, description, due_date, due_time, priority, estimated_minutes)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-      )
-      .run(
+  ): Promise<AssignmentRow> {
+    const res = await this.db.run(
+      `INSERT INTO assignments (user_id, course_id, title, description, due_date, due_time, priority, estimated_minutes)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
         userId,
         data.courseId,
         data.title,
@@ -65,12 +65,13 @@ export class AssignmentRepo {
         data.dueDate,
         data.dueTime,
         data.priority,
-        data.estimatedMinutes
-      );
-    return this.findById(userId, Number(res.lastInsertRowid))!;
+        data.estimatedMinutes,
+      ]
+    );
+    return (await this.findById(userId, res.lastInsertRowid))!;
   }
 
-  update(
+  async update(
     userId: number,
     id: number,
     data: Partial<{
@@ -83,8 +84,8 @@ export class AssignmentRepo {
       status: 'todo' | 'in_progress' | 'done';
       estimatedMinutes: number;
     }>
-  ): AssignmentRow | undefined {
-    const existing = this.findById(userId, id);
+  ): Promise<AssignmentRow | undefined> {
+    const existing = await this.findById(userId, id);
     if (!existing) return undefined;
 
     const nextStatus = data.status ?? existing.status;
@@ -95,14 +96,12 @@ export class AssignmentRepo {
       completedAt = null;
     }
 
-    this.db
-      .prepare(
-        `UPDATE assignments
-         SET course_id = ?, title = ?, description = ?, due_date = ?, due_time = ?,
-             priority = ?, status = ?, estimated_minutes = ?, completed_at = ?
-         WHERE id = ? AND user_id = ?`
-      )
-      .run(
+    await this.db.run(
+      `UPDATE assignments
+       SET course_id = ?, title = ?, description = ?, due_date = ?, due_time = ?,
+           priority = ?, status = ?, estimated_minutes = ?, completed_at = ?
+       WHERE id = ? AND user_id = ?`,
+      [
         data.courseId ?? existing.course_id,
         data.title ?? existing.title,
         data.description ?? existing.description,
@@ -113,80 +112,84 @@ export class AssignmentRepo {
         data.estimatedMinutes ?? existing.estimated_minutes,
         completedAt,
         id,
-        userId
-      );
+        userId,
+      ]
+    );
     return this.findById(userId, id);
   }
 
-  delete(userId: number, id: number): boolean {
-    const res = this.db
-      .prepare('DELETE FROM assignments WHERE id = ? AND user_id = ?')
-      .run(id, userId);
-    return Number(res.changes) > 0;
+  async delete(userId: number, id: number): Promise<boolean> {
+    const res = await this.db.run('DELETE FROM assignments WHERE id = ? AND user_id = ?', [
+      id,
+      userId,
+    ]);
+    return res.changes > 0;
   }
 
-  listSubtasks(userId: number, assignmentId: number): SubtaskRow[] {
-    return this.db
-      .prepare(
-        'SELECT * FROM subtasks WHERE user_id = ? AND assignment_id = ? ORDER BY sort_order ASC, id ASC'
-      )
-      .all(userId, assignmentId) as unknown as SubtaskRow[];
+  async listSubtasks(userId: number, assignmentId: number): Promise<SubtaskRow[]> {
+    return this.db.queryAll<SubtaskRow>(
+      'SELECT * FROM subtasks WHERE user_id = ? AND assignment_id = ? ORDER BY sort_order ASC, id ASC',
+      [userId, assignmentId]
+    );
   }
 
-  listAllSubtasksByUser(userId: number): SubtaskRow[] {
-    return this.db
-      .prepare('SELECT * FROM subtasks WHERE user_id = ? ORDER BY sort_order ASC, id ASC')
-      .all(userId) as unknown as SubtaskRow[];
+  async listAllSubtasksByUser(userId: number): Promise<SubtaskRow[]> {
+    return this.db.queryAll<SubtaskRow>(
+      'SELECT * FROM subtasks WHERE user_id = ? ORDER BY sort_order ASC, id ASC',
+      [userId]
+    );
   }
 
-  createSubtask(
+  async createSubtask(
     userId: number,
     assignmentId: number,
     title: string,
     estimatedMinutes: number,
     sortOrder = 0
-  ): SubtaskRow {
-    const res = this.db
-      .prepare(
-        `INSERT INTO subtasks (user_id, assignment_id, title, estimated_minutes, sort_order)
-         VALUES (?, ?, ?, ?, ?)`
-      )
-      .run(userId, assignmentId, title, estimatedMinutes, sortOrder);
-    return this.db
-      .prepare('SELECT * FROM subtasks WHERE id = ? AND user_id = ?')
-      .get(Number(res.lastInsertRowid), userId) as unknown as SubtaskRow;
+  ): Promise<SubtaskRow> {
+    const res = await this.db.run(
+      `INSERT INTO subtasks (user_id, assignment_id, title, estimated_minutes, sort_order)
+       VALUES (?, ?, ?, ?, ?)`,
+      [userId, assignmentId, title, estimatedMinutes, sortOrder]
+    );
+    return (await this.db.queryOne<SubtaskRow>(
+      'SELECT * FROM subtasks WHERE id = ? AND user_id = ?',
+      [res.lastInsertRowid, userId]
+    ))!;
   }
 
-  updateSubtask(
+  async updateSubtask(
     userId: number,
     subtaskId: number,
     data: Partial<{ title: string; isDone: boolean; estimatedMinutes: number }>
-  ): SubtaskRow | undefined {
-    const existing = this.db
-      .prepare('SELECT * FROM subtasks WHERE id = ? AND user_id = ?')
-      .get(subtaskId, userId) as SubtaskRow | undefined;
+  ): Promise<SubtaskRow | undefined> {
+    const existing = await this.db.queryOne<SubtaskRow>(
+      'SELECT * FROM subtasks WHERE id = ? AND user_id = ?',
+      [subtaskId, userId]
+    );
     if (!existing) return undefined;
 
-    this.db
-      .prepare(
-        'UPDATE subtasks SET title = ?, is_done = ?, estimated_minutes = ? WHERE id = ? AND user_id = ?'
-      )
-      .run(
+    await this.db.run(
+      'UPDATE subtasks SET title = ?, is_done = ?, estimated_minutes = ? WHERE id = ? AND user_id = ?',
+      [
         data.title ?? existing.title,
         data.isDone === undefined ? existing.is_done : data.isDone ? 1 : 0,
         data.estimatedMinutes ?? existing.estimated_minutes,
         subtaskId,
-        userId
-      );
-    return this.db
-      .prepare('SELECT * FROM subtasks WHERE id = ? AND user_id = ?')
-      .get(subtaskId, userId) as unknown as SubtaskRow;
+        userId,
+      ]
+    );
+    return this.db.queryOne<SubtaskRow>('SELECT * FROM subtasks WHERE id = ? AND user_id = ?', [
+      subtaskId,
+      userId,
+    ]);
   }
 
-  deleteSubtask(userId: number, subtaskId: number): boolean {
-    const res = this.db
-      .prepare('DELETE FROM subtasks WHERE id = ? AND user_id = ?')
-      .run(subtaskId, userId);
-    return Number(res.changes) > 0;
+  async deleteSubtask(userId: number, subtaskId: number): Promise<boolean> {
+    const res = await this.db.run('DELETE FROM subtasks WHERE id = ? AND user_id = ?', [
+      subtaskId,
+      userId,
+    ]);
+    return res.changes > 0;
   }
 }

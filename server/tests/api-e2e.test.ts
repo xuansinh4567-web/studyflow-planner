@@ -140,10 +140,10 @@ describe('Study Planner API E2E (@spec REQ-01..REQ-10)', () => {
       .send({ weekStart: '2026-12-07' });
     expect(wpRes.status).toBe(201);
     const wp = wpRes.body.proposal;
-    db.prepare('UPDATE ai_proposals SET expires_at = ? WHERE id = ?').run(
+    await db.run('UPDATE ai_proposals SET expires_at = ? WHERE id = ?', [
       '2020-01-01T00:00:00.000Z',
-      wp.id
-    );
+      wp.id,
+    ]);
     const expiredApprove = await request(app)
       .post(`/api/ai/proposals/${wp.id}/approve`)
       .set('Authorization', `Bearer ${token}`)

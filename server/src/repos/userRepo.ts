@@ -1,4 +1,4 @@
-import type { SqliteDb } from '../config/db.js';
+import type { DbExecutor } from '../config/db.js';
 
 export interface UserRow {
   id: number;
@@ -9,43 +9,44 @@ export interface UserRow {
 }
 
 export class UserRepo {
-  constructor(private readonly db: SqliteDb) {}
+  constructor(private readonly db: DbExecutor) {}
 
-  findByEmail(email: string): UserRow | undefined {
-    return this.db
-      .prepare('SELECT id, email, password_hash, full_name, created_at FROM users WHERE email = ?')
-      .get(email) as UserRow | undefined;
+  async findByEmail(email: string): Promise<UserRow | undefined> {
+    return this.db.queryOne<UserRow>(
+      'SELECT id, email, password_hash, full_name, created_at FROM users WHERE email = ?',
+      [email]
+    );
   }
 
-  findById(id: number): Omit<UserRow, 'password_hash'> | undefined {
-    return this.db
-      .prepare('SELECT id, email, full_name, created_at FROM users WHERE id = ?')
-      .get(id) as Omit<UserRow, 'password_hash'> | undefined;
+  async findById(id: number): Promise<Omit<UserRow, 'password_hash'> | undefined> {
+    return this.db.queryOne<Omit<UserRow, 'password_hash'>>(
+      'SELECT id, email, full_name, created_at FROM users WHERE id = ?',
+      [id]
+    );
   }
 
-  create(email: string, passwordHash: string, fullName: string): number {
-    const res = this.db
-      .prepare('INSERT INTO users (email, password_hash, full_name) VALUES (?, ?, ?)')
-      .run(email, passwordHash, fullName);
-    return Number(res.lastInsertRowid);
+  async create(email: string, passwordHash: string, fullName: string): Promise<number> {
+    const res = await this.db.run(
+      'INSERT INTO users (email, password_hash, full_name) VALUES (?, ?, ?)',
+      [email, passwordHash, fullName]
+    );
+    return res.lastInsertRowid;
   }
 
-  findByOAuth(provider: string, providerUserId: string): UserRow | undefined {
-    return this.db
-      .prepare(
-        `SELECT u.id, u.email, u.password_hash, u.full_name, u.created_at
-         FROM oauth_accounts oa
-         JOIN users u ON u.id = oa.user_id
-         WHERE oa.provider = ? AND oa.provider_user_id = ?`
-      )
-      .get(provider, providerUserId) as UserRow | undefined;
+  async findByOAuth(provider: string, providerUserId: string): Promise<UserRow | undefined> {
+    return this.db.queryOne<UserRow>(
+      `SELECT u.id, u.email, u.password_hash, u.full_name, u.created_at
+       FROM oauth_accounts oa
+       JOIN users u ON u.id = oa.user_id
+       WHERE oa.provider = ? AND oa.provider_user_id = ?`,
+      [provider, providerUserId]
+    );
   }
 
-  linkOAuth(userId: number, provider: string, providerUserId: string): void {
-    this.db
-      .prepare(
-        'INSERT OR IGNORE INTO oauth_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)'
-      )
-      .run(userId, provider, providerUserId);
+  async linkOAuth(userId: number, provider: string, providerUserId: string): Promise<void> {
+    await this.db.run(
+      'INSERT OR IGNORE INTO oauth_accounts (user_id, provider, provider_user_id) VALUES (?, ?, ?)',
+      [userId, provider, providerUserId]
+    );
   }
 }

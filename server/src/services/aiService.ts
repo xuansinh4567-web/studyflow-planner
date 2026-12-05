@@ -263,19 +263,19 @@ export class AiService {
     private readonly llmCaller: LlmCaller | null
   ) {}
 
-  listTraces(userId: number): AiTraceEntity[] {
-    return this.traceRepo.listByUser(userId);
+  async listTraces(userId: number): Promise<AiTraceEntity[]> {
+    return await this.traceRepo.listByUser(userId);
   }
 
   async proposeBreakdown(
     userId: number,
     assignmentId: number
   ): Promise<{ proposal: AiProposalRow; trace: AiTraceEntity }> {
-    const assignment = this.assignmentRepo.findById(userId, assignmentId);
+    const assignment = await this.assignmentRepo.findById(userId, assignmentId);
     if (!assignment) {
       throw Errors.notFound('Không tìm thấy bài tập');
     }
-    const course = this.courseRepo.findById(userId, assignment.course_id);
+    const course = await this.courseRepo.findById(userId, assignment.course_id);
 
     const prompt = [
       'Bạn là trợ lý học tập. Hãy chia bài tập dưới đây thành 3-6 bước nhỏ cụ thể bằng tiếng Việt.',
@@ -331,7 +331,7 @@ export class AiService {
     const payloadSha256 = sha256Hex(payloadJson);
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    const proposal = this.proposalRepo.create({
+    const proposal = await this.proposalRepo.create({
       userId,
       kind: 'breakdown',
       targetId: assignmentId,
@@ -341,7 +341,7 @@ export class AiService {
       expiresAt,
     });
 
-    const trace = this.traceRepo.create({
+    const trace = await this.traceRepo.create({
       runId,
       userId,
       operation: 'breakdown',
@@ -367,12 +367,12 @@ export class AiService {
   ): Promise<{ proposal: AiProposalRow; trace: AiTraceEntity }> {
     const weekEnd = addDaysIso(weekStart, 6);
     const minDate = todayLocalDate();
-    const activeAssignments = this.assignmentRepo
-      .listByUser(userId)
-      .filter((a) => a.status !== 'done');
-    const fixedSchedules = this.scheduleRepo.listFixed(userId);
-    const availabilitySlots = this.scheduleRepo.listAvailability(userId);
-    const existingSessions = this.scheduleRepo.listSessions(userId, weekStart, weekEnd);
+    const activeAssignments = (await this.assignmentRepo.listByUser(userId)).filter(
+      (a) => a.status !== 'done'
+    );
+    const fixedSchedules = await this.scheduleRepo.listFixed(userId);
+    const availabilitySlots = await this.scheduleRepo.listAvailability(userId);
+    const existingSessions = await this.scheduleRepo.listSessions(userId, weekStart, weekEnd);
 
     const fencedTasks = activeAssignments.map((a) => ({
       id: a.id,
@@ -494,7 +494,7 @@ export class AiService {
     const payloadSha256 = sha256Hex(payloadJson);
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
 
-    const proposal = this.proposalRepo.create({
+    const proposal = await this.proposalRepo.create({
       userId,
       kind: 'weekly_plan',
       targetId: null,
@@ -504,7 +504,7 @@ export class AiService {
       expiresAt,
     });
 
-    const trace = this.traceRepo.create({
+    const trace = await this.traceRepo.create({
       runId,
       userId,
       operation: 'weekly_plan',
